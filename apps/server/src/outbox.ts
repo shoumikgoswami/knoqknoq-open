@@ -1,23 +1,32 @@
 import type { Contact, KV, Notifier, RequestRecord } from "@knoqknoq/server/ports";
 
+/** Undelivered messages hold visitor details, so they do not wait for ever. */
+const KEEP_MS = 30 * 24 * 3600_000;
+
 /**
- * Messages for the owner, waiting for the Hermes script to collect and deliver word for word.
- * A message counts as delivered once collected: if Telegram then fails, it is lost.
+ * Messages for the owner, waiting for the Hermes script to deliver word for word. A message stays
+ * until the script says it was sent, so a failed or missing Telegram loses nothing.
  */
 export class Outbox implements Notifier {
-  constructor(private kv: KV, private baseUrl: string) {}
+  constructor(private kv: KV, private baseUrl: string, private now: () => number = Date.now) {}
   private n = 0;
 
   private async add(text: string) {
-    await this.kv.put(`out:${String(Date.now()).padStart(15, "0")}:${String(this.n++).padStart(6, "0")}`, text);
+    await this.kv.put(`out:${String(this.now()).padStart(15, "0")}:${String(this.n++).padStart(6, "0")}`, text);
     return true;
   }
 
-  /** Returns what is waiting and removes it. */
-  async take(): Promise<string> {
-    const waiting = await this.kv.list<string>("out:");
-    for (const [k] of waiting) await this.kv.delete(k);
-    return waiting.map(([, text]) => text).join("\n\n---\n\n");
+  async waiting(): Promise<{ id: string; text: string }[]> {
+    const out: { id: string; text: string }[] = [];
+    for (const [k, text] of await this.kv.list<string>("out:")) {
+      if (this.now() - Number(k.split(":")[1]) > KEEP_MS) await this.kv.delete(k);
+      else out.push({ id: k, text });
+    }
+    return out;
+  }
+
+  async delivered(ids: string[]): Promise<void> {
+    for (const id of ids) if (id.startsWith("out:")) await this.kv.delete(id);
   }
 
   // The visitor's words are labelled as theirs, and the links come last.

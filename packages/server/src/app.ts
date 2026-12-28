@@ -295,7 +295,16 @@ export function createApp(ports: Ports) {
     const rec = await c.get("ctx").owner.getRequest(v.requestId);
     if (!rec) return c.html(page("This request no longer exists."), 404);
     const label = v.action === "approve" ? "Approve" : v.action === "decline" ? "Decline politely" : "Suggest another time";
-    return c.html(page(`<p>${esc(label)} this request?</p><form method="post"><input type="hidden" name="r" value="${rec.revision}">${v.action === "suggest" ? '<label>When suits you? <input name="text" required maxlength="500"></label>' : ""}<button>${esc(label)}</button></form>`));
+    const contact = await c.get("ctx").owner.getContact(rec.contactId);
+    const details = ([
+      ["From", contact && `${contact.name}${contact.company ? ` (${contact.company})` : ""} <${contact.email}>`],
+      ["About", rec.kind],
+      ["They wrote", rec.need],
+      ["Budget", rec.budget],
+      ["Preferred times", rec.timing],
+      ["Questions", rec.questions?.join("; ")],
+    ] as const).flatMap(([k, v2]) => (v2 ? [`<dt><b>${k}</b></dt><dd style="margin:0 0 .5rem">${esc(v2)}</dd>`] : [])).join("");
+    return c.html(page(`<p>${esc(label)} this request?</p><dl>${details}</dl><form method="post"><input type="hidden" name="r" value="${rec.revision}">${v.action === "suggest" ? '<label>When suits you? <input name="text" required maxlength="500"></label>' : ""}<button>${esc(label)}</button></form>`));
   });
   app.post("/a/:token", async (c) => {
     const v = await verifyAction(ports.secrets.actionSigningKey, c.req.param("token"), ports.now());

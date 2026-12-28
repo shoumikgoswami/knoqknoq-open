@@ -20,6 +20,7 @@ export function actionInstructions(tools: ProviderInput["tools"]): string {
     "```" + ACTION_FENCE,
     `{"name": "check_availability", "arguments": {"timezone": "Europe/London"}}`,
     "```",
+    "In a reply with a block, do not also ask the visitor a question.",
     "The visitor never sees the block. Knoqknoq runs the action and sends you the result in a message that starts with [Knoqknoq action result]. Use only these actions for the visitor's requests. Never claim an action happened before you see its result.",
   ].join("\n");
 }

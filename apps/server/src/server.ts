@@ -45,7 +45,7 @@ export async function buildServer(config: Config, site: Site, db: DatabaseSync, 
   await owner.setRules(site.rules.map((s, i) => ({ id: `r${i + 1}`, policy: compileRule(s), active: true })));
   await owner.setSettings({ timezone: site.timezone });
 
-  const outbox = new Outbox(new SqliteKV(db, "outbox"), publicUrl);
+  const outbox = new Outbox(new SqliteKV(db, "outbox"), publicUrl, opts.now);
   const provider = opts.provider ?? (config.KNOQ_HERMES_SOCKET
     ? new HermesProvider(socketSend(config.KNOQ_HERMES_SOCKET))
     : new OpenAICompatProvider({ kind: "hosted", baseUrl: config.KNOQ_MODEL_URL!, apiKey: config.KNOQ_MODEL_KEY, model: config.KNOQ_MODEL! }));
@@ -100,11 +100,16 @@ export async function buildServer(config: Config, site: Site, db: DatabaseSync, 
     return app.fetch(new Request(req, { headers }));
   }
 
-  /** The private listener: the delivery script's outbox and nothing else. */
+  /** The private listener: the delivery script reads waiting messages and says which were sent. */
   async function privateFetch(req: Request): Promise<Response> {
-    if (req.method !== "GET" || new URL(req.url).pathname !== "/outbox") return new Response("Not found", { status: 404 });
+    const route = `${req.method} ${new URL(req.url).pathname}`;
+    if (route !== "GET /outbox" && route !== "POST /outbox/delivered") return new Response("Not found", { status: 404 });
     if (!bearerIs(req.headers.get("authorization"), config.KNOQ_DELIVERY_TOKEN)) return new Response("Unauthorised", { status: 401 });
-    return new Response(await outbox.take(), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    if (req.method === "GET") return Response.json({ messages: await outbox.waiting() }, { headers: { "cache-control": "no-store" } });
+    const body = (await req.json().catch(() => null)) as { ids?: unknown } | null;
+    if (!Array.isArray(body?.ids) || !body.ids.every((i) => typeof i === "string")) return new Response("Bad request", { status: 400 });
+    await outbox.delivered(body.ids);
+    return new Response(null, { status: 204 });
   }
 
   let lastPurge = 0;

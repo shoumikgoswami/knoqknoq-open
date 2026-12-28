@@ -67,7 +67,7 @@ export const cardSchema = z.discriminatedUnion("kind", [
     purpose: z.enum(["message", "lead", "reschedule", "cancel"]).optional(),
     slot: slotSchema.optional(),
     /** What the visitor already told the assistant. They check and edit it before anything is sent. */
-    prefill: z.object({ name: z.string(), email: z.string(), company: z.string(), need: z.string(), budget: z.string(), timing: z.string() }).partial().optional(),
+    prefill: z.object({ kind: z.enum(["enquiry", "quote", "proposal", "meeting"]), name: z.string(), email: z.string(), company: z.string(), need: z.string(), budget: z.string(), timing: z.string() }).partial().optional(),
     dataNotice: z.string(),
     durationMinutes: z.number().optional(),
   }),

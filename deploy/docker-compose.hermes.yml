@@ -13,8 +13,8 @@ services:
     command: node /bridge.mjs
     volumes:
       - ./hermes-bridge.mjs:/bridge.mjs:ro
-      - ${KNOQ_HERMES_PROFILE:?set this to your Hermes website profile folder}/config.yaml:/hermes/config.yaml:ro
-      - ${KNOQ_HERMES_PROFILE}/.env:/hermes/env:ro
+      - ./profile-check.mjs:/profile-check.mjs:ro
+      - ${KNOQ_HERMES_PROFILE:?set this to your Hermes website profile folder}:/hermes:ro
       - hermes-sock:/run/hermes
 
 volumes:

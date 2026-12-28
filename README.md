@@ -18,8 +18,8 @@ A concierge for your website. It answers visitors from facts you approve, takes 
 ## What you need
 
 - A Linux server with Hermes installed, its gateway running, and a model that works in it.
-- Docker with Compose v2 (`docker compose version`). On Ubuntu: `sudo apt install docker.io docker-compose-v2`.
-- Node 22.13 or later, for the setup script.
+- Docker with Compose v2 (`docker compose version`). On Ubuntu: `sudo apt update && sudo apt install docker.io docker-compose-v2 docker-buildx`.
+- Node 22.13 or later (`node -v`), for the setup script. Ubuntu's own package is older; see [NodeSource](https://github.com/nodesource/distributions) or run `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`.
 - A domain or subdomain, with ports 80 and 443 free and open.
 - A Telegram bot connected to Hermes, to get requests on your phone.
 
@@ -27,24 +27,22 @@ A concierge for your website. It answers visitors from facts you approve, takes 
 
 ### 1. Make a Hermes profile for visitors
 
-Visitors talk to the model, so it gets a profile of its own, named `website`, with no tools and no memory. Never point Knoqknoq at your main profile.
+Visitors talk to the model, so it gets a profile of its own, named `website`, that can do nothing but reply: no tools, plugins, MCP servers or memory. Never point Knoqknoq at your main profile.
+
+Make an empty profile. **Do not use `--clone`**: it copies your plugins and MCP servers, and visitors could reach them even with tools switched off.
 
 ```
-hermes profile create website --clone
-hermes -p website config edit
-```
-
-In that file set:
-
-```yaml
+hermes profile create website --no-skills --no-alias
+cat >> ~/.hermes/profiles/website/config.yaml <<'EOF'
 memory:
   memory_enabled: false
   user_profile_enabled: false
 platform_toolsets:
   api_server: []
+EOF
 ```
 
-`--clone` copies your main profile's settings, keys, personality file and skills. Look through `~/.hermes/profiles/website/` and remove anything a visitor should not be able to draw out of the model, including private details in `SOUL.md`.
+The new profile uses the same model and sign-in as your main one. Run that second command once. If `config.yaml` already has a `memory` or `platform_toolsets` section, edit it instead of adding another.
 
 Then turn on the Hermes API, with one listener shared by all profiles. In `~/.hermes/config.yaml`:
 
@@ -61,11 +59,13 @@ API_SERVER_PORT=8642
 API_SERVER_KEY=<a long random value>
 ```
 
-In `~/.hermes/profiles/website/.env`, remove any `API_SERVER_ENABLED` and `API_SERVER_PORT` lines and give it its own, different `API_SERVER_KEY`. This makes a random value:
+Give the `website` profile its own, different key:
 
 ```
-openssl rand -base64 32
+echo "API_SERVER_KEY=$(openssl rand -hex 32)" >> ~/.hermes/profiles/website/.env
 ```
+
+That file must hold no other `API_SERVER_` lines.
 
 Restart and check. The last command should print `401`, meaning the API is there and wants a key:
 
@@ -108,15 +108,23 @@ Open `https://your-domain` and ask something your facts answer. The certificate 
 
 ### 6. Get requests on Telegram
 
-Connect a bot to your main Hermes profile (`hermes gateway setup`) if you have not. Then, from the repository folder:
+Connect a bot to your main Hermes profile (`hermes gateway setup`) if you have not, and send `/sethome` once in its chat. Check that Hermes can reach you:
+
+```
+echo "Knoqknoq test" | hermes send --to telegram --file -
+```
+
+When that arrives on your phone, install the delivery script. Run this from the repository folder:
 
 ```
 mkdir -p ~/.hermes/scripts
 cp hermes/knoqknoq_deliver.py hermes/knoqknoq.json ~/.hermes/scripts/
-hermes cron create 'every 1m' --name knoqknoq --script knoqknoq_deliver.py --no-agent --deliver telegram
+hermes cron create 'every 1m' --name knoqknoq --script knoqknoq_deliver.py --no-agent --deliver local
 ```
 
-In your bot's chat, send `/sethome` once. Send a test request from the site; it should arrive within about a minute with Approve and Decline links. Without this step requests wait on the server unseen.
+Send a test request from the site; it should arrive within about a minute with Approve and Decline links. A message leaves Knoqknoq only after Hermes says it was sent. Until then it waits for up to 30 days and `hermes cron list` shows the error.
+
+To use another platform, add it to `~/.hermes/scripts/knoqknoq.json`, for example `"to": "discord"`.
 
 ### 7. Put it on your website
 
@@ -213,13 +221,16 @@ These are lines in `deploy/.env`.
 
 Run these in `deploy`.
 
-Back up the database while the app is stopped, and keep `deploy/.env` somewhere else:
+Back up the database while the app is stopped, to a folder outside the repository, and keep `deploy/.env` somewhere else:
 
 ```
 sudo docker compose stop knoqknoq
-sudo docker compose cp knoqknoq:/data ./backup
+sudo docker compose cp knoqknoq:/data ~/knoqknoq-backup
+sudo chown -R "$USER" ~/knoqknoq-backup
 sudo docker compose start knoqknoq
 ```
+
+The backup holds visitors' details. Keep it private.
 
 Update:
 
@@ -243,15 +254,13 @@ Start with `sudo docker compose logs` in `deploy` and `hermes cron list`.
 
 | What you see | Likely cause |
 |---|---|
-| Bridge: "must have no api_server tools and memory off" | The `website` profile settings in step 1 |
+| Bridge: "profile is not safe for visitors" | The message says why; see step 1 |
 | Bridge: "has no API_SERVER_KEY" | The profile's `.env` has no key |
 | Chat says the assistant is unavailable | Hermes gateway stopped, or its model fails: try `hermes -p website chat` |
 | Setup prints its usage and "No Hermes website profile found" | Run it as the user that owns `~/.hermes`, or set `KNOQ_HERMES_PROFILE` |
 | Port 80 is already in use | Another web server is running |
 | No certificate | The domain does not point here yet, or port 80 or 443 is closed |
-| No Telegram messages | Bot not connected, `/sethome` not sent, or the cron job missing |
-
-A message counts as delivered once the script collects it. If Telegram then fails, it is lost.
+| No Telegram messages | `hermes cron list` shows the error. Usually the bot is not connected or `/sethome` was not sent |
 
 ## Run it locally
 
@@ -293,7 +302,7 @@ Not built yet:
 - Bot check, MCP, A2A and REST doors, Hermes chat tools
 - CLA for outside contributions
 
-Tried so far: one trial on an ARM Ubuntu server over Tailscale, with Hermes as the model and delivery by cron. HTTPS on a real domain, Telegram delivery, the website embed and these steps on a fresh server have not been tried.
+Tried so far: trials on an ARM Ubuntu server over Tailscale, with Hermes as the model and delivery by cron. HTTPS on a real domain, Telegram delivery, the website embed and these steps on a fresh server have not been tried.
 
 ## Licences
 

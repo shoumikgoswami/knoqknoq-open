@@ -9,3 +9,5 @@ dist
 data/
 hermes/knoqknoq.json
 deploy/site.json
+deploy/backup/
+deploy/docker-compose.override.yml

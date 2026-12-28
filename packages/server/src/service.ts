@@ -2,8 +2,7 @@ import {
   RequestSchema, buildConciergePrompt, relevantPassages, fencePassage, canAutoBook, compileRule, decryptText, defaultGreeting, deriveThreadKey,
   dueFollowUp, encryptText, evaluateRequest, generateSlots, newToken, readBack, sha256Hex, slotStillFree,
   starterPrompts, transition, wrapVisitorText, SCHEDULE, TOOL_DEFS, PUBLIC_TOOLS,
-  type ApprovalEvent, type Policy, type SubmitRequest,
-} from "@knoqknoq/core";
+  type ApprovalEvent, type Policy, type SubmitRequest, suggestKind } from "@knoqknoq/core";
 import { ProviderError, guard, type ChatMessage } from "@knoqknoq/gateway";
 import { signAction } from "./actions";
 import { actionSettings, recordQuestion } from "./assistant";
@@ -29,7 +28,7 @@ export const makeCtx = (ports: Ports, gate: AgentGate): Ctx => ({
 export type Card =
   | { kind: "slots"; timezone: string; durationMinutes: number; slots: { start: string; end: string }[] }
   | { kind: "link"; title: string; url: string }
-  | { kind: "request_form"; purpose?: "message" | "lead" | "reschedule" | "cancel"; dataNotice: string; slot?: { start: string; end: string }; prefill?: { name?: string; email?: string; company?: string; need?: string; budget?: string; timing?: string } }
+  | { kind: "request_form"; purpose?: "message" | "lead" | "reschedule" | "cancel"; dataNotice: string; slot?: { start: string; end: string }; prefill?: { kind?: ReturnType<typeof suggestKind>; name?: string; email?: string; company?: string; need?: string; budget?: string; timing?: string } }
   // Matches apps/widget/src/contract.ts. "confirmed" is only ever sent after a calendar event exists.
   | { kind: "outcome"; status: "pending" | "confirmed" | "suggested" | "declined"; ownerName: string; message: string; start?: string; durationMinutes?: number }
   | { kind: "service"; title: string; price?: string; description?: string; quotePolicy?: string }
@@ -516,7 +515,10 @@ export async function historyFor(ctx: Ctx, meta: ThreadMeta) {
 
 /** Messages after a given id, for reconnect recovery and reload (V09). */
 export async function messagesAfter(ctx: Ctx, meta: ThreadMeta, afterId?: string) {
-  const all = await historyFor(ctx, meta);
+  const sentAt = (await ctx.owner.listRequests()).filter((r) => r.threadId === meta.threadId).map((r) => r.createdAt);
+  const all = (await historyFor(ctx, meta))
+    .map((m) => (m.card?.kind === "request_form" && sentAt.some((at) => at >= m.at) ? { ...m, card: undefined } : m))
+    .filter((m) => m.text || m.card);
   const i = afterId ? all.findIndex((m) => m.id === afterId) : -1;
   return (i >= 0 ? all.slice(i + 1) : all).map(({ at: _at, ...m }) => m);
 }
@@ -616,7 +618,11 @@ export async function* chatTurn(
       for await (const ev of guard(provider.stream({ system, messages, tools, session }),
         (code) => void ctx.owner.log({ actor: "assistant", action: "tool_rejected", channel: "chat", result: code }))) {
         if (ev.type === "text" && (await overtaken())) { yield withheld; return; }
-        if (ev.type === "text") { assistantText += ev.delta; roundText += ev.delta; yield { event: "delta", data: { id: replyId, text: ev.delta } }; }
+        if (ev.type === "text") {
+          // A reply written after an action is a new paragraph, not the end of the last sentence.
+          const delta = !roundText && assistantText ? `\n\n${ev.delta}` : ev.delta;
+          assistantText += delta; roundText += ev.delta; yield { event: "delta", data: { id: replyId, text: delta } };
+        }
         else if (ev.type === "tool_call") calls.push({ id: ev.id ?? `call_${round}_${calls.length}`, name: ev.name, args: ev.arguments });
       }
       if (!calls.length) break;
@@ -660,7 +666,7 @@ export async function* chatTurn(
             kind: "request_form",
             ...(slot ? { slot: { start: slot, end: new Date(Date.parse(slot) + (await ctx.owner.settings()).meetingLengthMin * 60_000).toISOString() } } : {}),
             dataNotice: `${first(ctx)} will see your name, email and what you write here. Your chat is not shared.`,
-            prefill: { name: c.args.visitor?.name, email: c.args.visitor?.contact, company: c.args.visitor?.company, need: c.args.need, budget: c.args.budget, timing: c.args.timing ?? (slot ? undefined : c.args.proposed_slots?.join("; ")) },
+            prefill: { kind: suggestKind(`${text} ${c.args.need ?? ""}`), name: c.args.visitor?.name, email: c.args.visitor?.contact, company: c.args.visitor?.company, need: c.args.need, budget: c.args.budget, timing: c.args.timing ?? (slot ? undefined : c.args.proposed_slots?.join("; ")) },
           };
           cards.push(card); yield { event: "card", data: { id: ctx.ports.id("c"), card } };
           reply("A form was shown to the visitor. Nothing has been sent. Ask them to check it and press send.");

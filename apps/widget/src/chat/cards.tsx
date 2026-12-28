@@ -99,7 +99,7 @@ const kindFrom = (need: string): Brief["kind"] =>
 
 function RequestForm({ card, ctx }: { card: Extract<Card, { kind: "request_form" }>; ctx: CardCtx }) {
   const [v, setV] = useState<Draft>({
-    kind: card.purpose ?? (card.slot ? "meeting" : kindFrom(card.prefill?.need ?? "")),
+    kind: card.purpose ?? (card.slot ? "meeting" : card.prefill?.kind ?? kindFrom(card.prefill?.need ?? "")),
     name: card.prefill?.name ?? ctx.identity.name ?? "",
     email: card.prefill?.email ?? ctx.identity.email ?? "",
     // A cancellation or move needs no explanation, so there is always something to send.

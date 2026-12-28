@@ -24,3 +24,7 @@ export const canonicalBrief = (b: Brief): string => JSON.stringify([
   b.kind, b.name, b.email.toLowerCase(), b.company || null, b.need, b.audience ? [b.audience.count, b.audience.unit] : null,
   b.budget || null, b.timing || null, b.questions, b.slot ?? null,
 ]);
+
+/** The form's starting choice, from the visitor's words. They can change it. */
+export const suggestKind = (words: string): "enquiry" | "quote" | "proposal" | "meeting" =>
+  /quote|price|estimate/i.test(words) ? "quote" : /proposal/i.test(words) ? "proposal" : /\b(meet|meeting|call|chat|talk)/i.test(words) ? "meeting" : "enquiry";
