@@ -1,0 +1,8 @@
+{
+  "name": "@knoqknoq/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./contrast": "./src/contrast.ts" },
+  "scripts": { "build": "tsc --noEmit", "typecheck": "tsc --noEmit" }
+}

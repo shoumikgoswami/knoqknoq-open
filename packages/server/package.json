@@ -1,0 +1,23 @@
+{
+  "name": "@knoqknoq/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app": "./src/app.ts",
+    "./ports": "./src/ports.ts",
+    "./stores": "./src/stores.ts",
+    "./service": "./src/service.ts",
+    "./caller": "./src/caller.ts",
+    "./testkit": "./src/testkit.ts"
+  },
+  "scripts": { "build": "tsc --noEmit", "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": {
+    "@knoqknoq/core": "workspace:*",
+    "@knoqknoq/gateway": "workspace:*",
+    "@knoqknoq/owner-contract": "workspace:*",
+    "hono": "^4.7.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": { "@types/node": "^22.0.0" }
+}

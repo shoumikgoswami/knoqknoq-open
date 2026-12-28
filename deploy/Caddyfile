@@ -1,0 +1,5 @@
+# Caddy gets and renews the certificate. It replaces any X-Forwarded-For a visitor sends.
+{$KNOQ_DOMAIN} {
+	encode gzip
+	reverse_proxy knoqknoq:8080
+}

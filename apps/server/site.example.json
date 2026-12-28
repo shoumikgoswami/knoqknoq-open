@@ -1,0 +1,11 @@
+{
+  "ownerName": "Maya Lin",
+  "role": "Brand designer",
+  "timezone": "Asia/Kolkata",
+  "allowedOrigins": [],
+  "facts": [
+    { "fact": "Maya designs brand identities for startups.", "sourceUrl": "https://example.com/work" },
+    { "fact": "Brand sprints start at $6,000." }
+  ],
+  "rules": ["Never Fridays", "No calls under $2k budget"]
+}

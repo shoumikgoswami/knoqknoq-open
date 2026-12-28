@@ -1,0 +1,31 @@
+{
+  "name": "@knoqknoq/widget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm run build:loader && pnpm run build:chat && pnpm run check:size",
+    "build:loader": "node scripts/build-loader.mjs",
+    "build:chat": "vite build",
+    "check:size": "node scripts/check-size.mjs",
+    "dev": "vite",
+    "dev:mock": "node dev/mock-edge.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "preact": "^10.26.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@knoqknoq/ui": "workspace:*",
+    "@preact/preset-vite": "^2.10.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.3.0",
+    "vitest": "^3.2.0"
+  }
+}

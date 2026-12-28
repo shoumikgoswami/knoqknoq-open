@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.env
+**/.env.*
+**/data
+**/site.json
+.git
+hermes/knoqknoq.json
