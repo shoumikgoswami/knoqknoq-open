@@ -1,7 +1,7 @@
 import type { ProfileFact } from "./persona";
 
 /**
- * What the public assistant may share or accept (spec 23.4). Enforced by what the model is given and
+ * What the public assistant may share or accept. Enforced by what the model is given and
  * which routes run, not by asking the model to behave. Availability and private data are always
  * blocked in P0, so they are not part of the editable map.
  */

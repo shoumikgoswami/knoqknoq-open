@@ -160,7 +160,7 @@ export function App({ api, tokenRef }: { api: Api; tokenRef: { current: string |
     return () => document.removeEventListener("keydown", k);
   }, [privacy, embedded, params.embed]);
 
-  // --- scroll management: pinned only when at bottom (V09)
+  // --- scroll management: pinned only when at bottom
   useEffect(() => {
     const el = logRef.current;
     if (!el) return;

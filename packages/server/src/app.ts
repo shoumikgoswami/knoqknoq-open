@@ -50,7 +50,7 @@ export function createApp(ports: Ports) {
   };
 
   // ---------------- public chat ----------------
-  app.get("/api/embed-config", async (c) => json(c, { ...(await embedConfig(c.get("ctx"))), ...(ports.turnstileSiteKey ? { turnstileSiteKey: ports.turnstileSiteKey } : {}) }));
+  app.get("/api/embed-config", async (c) => json(c, { ...(await embedConfig(c.get("ctx"))) }));
 
   const ChatBody = z.object({
     threadId: z.string().max(64).optional(), deviceToken: z.string().max(128).optional(),

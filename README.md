@@ -304,6 +304,10 @@ Not built yet:
 
 Tried so far: trials on an ARM Ubuntu server over Tailscale, with Hermes as the model and delivery by cron. HTTPS on a real domain, Telegram delivery, the website embed and these steps on a fresh server have not been tried.
 
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Licences
 
-AGPL-3.0, except the embed loader (`apps/widget/src/loader/`) and the Hermes script (`hermes/`), which are MIT. See [LICENSING.md](LICENSING.md).
+AGPL-3.0, except the embed loader (`apps/widget/src/loader/`) and the Hermes script (`hermes/`), which are MIT. See [LICENSING.md](LICENSING.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

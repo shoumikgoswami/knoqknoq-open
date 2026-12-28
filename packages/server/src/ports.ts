@@ -152,10 +152,8 @@ export interface Ports {
   ownerAuth(req: Request): Promise<{ ownerId: string; agentId: string } | null>;
   /** Verified identity for machine submissions (MCP, A2A, REST). Null when absent or invalid. */
   callerAuth(req: Request, agentId: string): Promise<{ id: string } | null>;
-  /** Is the visitor Turnstile token valid? Always true when Turnstile is not configured. */
+  /** Is this request from a person? Always true until a bot check is added. */
   botCheck(req: Request): Promise<boolean>;
-  /** Public Turnstile site key the widget uses. Absent when the bot check is off. */
-  turnstileSiteKey?: string;
   /**
    * Second-release features: live calendar, booking, suggested times and the MCP, A2A and REST doors.
    * Off unless set, so the first release can neither show nor run them.

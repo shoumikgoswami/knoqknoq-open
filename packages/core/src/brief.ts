@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** What a visitor agrees to share (spec 24.1). Strict: a key that was not reviewed is never accepted. */
+/** What a visitor agrees to share. Strict: a key that was not reviewed is never accepted. */
 export const BRIEF_NOTICE_VERSION = "brief-1";
 export const BRIEF_KINDS = ["enquiry", "quote", "proposal", "meeting", "message", "lead", "reschedule", "cancel"] as const;
 export type BriefKind = (typeof BRIEF_KINDS)[number];

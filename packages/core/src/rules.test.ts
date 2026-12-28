@@ -3,7 +3,7 @@ import { compileRule, readBack } from "./rules";
 import { RequestSchema } from "./request";
 
 describe("compileRule", () => {
-  it("compiles the spec example", () => {
+  it("compiles the example rules", () => {
     const p = compileRule("No calls under $2k budget");
     expect(p.kind).toBe("min_budget");
     expect(p.params).toEqual({ amount: 2000, currency: "USD" });
@@ -39,7 +39,7 @@ describe("RequestSchema", () => {
     thread_id: "t_8f2",
     confidence: 0.82,
   };
-  it("accepts the spec sample", () => {
+  it("accepts the sample", () => {
     expect(RequestSchema.safeParse(ok).success).toBe(true);
   });
   it("rejects an empty contact", () => {

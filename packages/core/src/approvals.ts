@@ -59,7 +59,7 @@ export function transition(
   }
 }
 
-/** Reminder timing from spec section 6 and 9, in milliseconds after submission. */
+/** Reminder timing, in milliseconds after submission. */
 export const SCHEDULE = {
   ownerReminder: 4 * 3600_000,
   visitorUpdate: 24 * 3600_000,

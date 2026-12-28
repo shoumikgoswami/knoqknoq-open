@@ -30,7 +30,7 @@ export class SqliteKV implements KV {
 }
 
 /**
- * Durable Objects run one request at a time, which made these two read-then-write methods atomic.
+ * These two methods read and then write, so they must run one at a time.
  * Node interleaves requests at every await, so they queue here. One instance per database.
  */
 export class LockedOwnerData extends KvOwnerData {

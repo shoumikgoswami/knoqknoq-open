@@ -513,7 +513,7 @@ export async function historyFor(ctx: Ctx, meta: ThreadMeta) {
   return (await readMessages(ctx, meta)).map((m) => ({ id: m.id, role: m.role === "user" ? ("visitor" as const) : m.role, text: m.content, complete: true, card: m.card, at: m.at }));
 }
 
-/** Messages after a given id, for reconnect recovery and reload (V09). */
+/** Messages after a given id, for reconnect recovery and reload. */
 export async function messagesAfter(ctx: Ctx, meta: ThreadMeta, afterId?: string) {
   const sentAt = (await ctx.owner.listRequests()).filter((r) => r.threadId === meta.threadId).map((r) => r.createdAt);
   const all = (await historyFor(ctx, meta))
@@ -540,13 +540,13 @@ export async function ownerReply(ctx: Ctx, requestId: string, text: string) {
   return true;
 }
 
-/** One nudge a day at most: the list itself is in the dashboard. */
+/** One nudge a day at most. */
 async function tellNewQuestion(ctx: Ctx) {
   const now = ctx.ports.now();
   const last = (await ctx.owner.section<{ at: number }>("questionNudge"))?.at ?? 0;
   if (now - last < DAY) return;
   await ctx.owner.setSection("questionNudge", { at: now });
-  void ctx.notifier.tellOwner("A visitor asked something your assistant could not answer. Teach it on the Knowledge page of your dashboard.").catch(() => false);
+  void ctx.notifier.tellOwner("A visitor asked something your assistant could not answer. Add the answer to the facts in deploy/site.json.").catch(() => false);
 }
 
 // ---------- the chat turn ----------
@@ -660,7 +660,7 @@ export async function* chatTurn(
           }
           reply(a.slots.length ? "Open times were shown to the visitor as buttons." : "No open times. Offer to take a preferred time window as a request.");
         } else if (c.name === "submit_request" && requests) {
-          // The model never files anything: the visitor checks the fields and sends them (spec 24.1).
+          // The model never files anything: the visitor checks the fields and sends them.
           const slot: string | undefined = hasCalendar(ctx.ports) ? c.args.proposed_slots?.[0] : undefined;
           const card: Card = {
             kind: "request_form",
@@ -690,7 +690,7 @@ export async function* chatTurn(
   yield { event: "done", data: { id: replyId } };
 }
 
-/** Offline note when the assistant is unavailable (V08). Stored before claiming delivery. */
+/** Offline note when the assistant is unavailable. Stored before claiming delivery. */
 export async function leaveNote(ctx: Ctx, note: { name: string; email: string; need: string }) {
   if ((await currentPolicy(ctx.owner)).capabilities.requests !== "ask") return { status: "requests_off" as const, message: `${first(ctx)} is not taking requests here.`, requestId: undefined };
   const threadId = ctx.ports.id("note");
@@ -702,7 +702,7 @@ export { compileRule };
 
 /**
  * What the owner may read of a visitor thread. Nothing until they step in: a question alone never
- * discloses the transcript to the dashboard (spec section 20.1). Undecryptable messages are skipped.
+ * discloses the transcript. Undecryptable messages are skipped.
  */
 export async function ownerThread(ctx: Ctx, rec: RequestRecord, withMessages = true): Promise<{ takeover: boolean; deleted: boolean; messages: { id: string; role: "visitor" | "assistant" | "owner"; text: string; at: number }[] }> {
   if (rec.threadId.startsWith("api:")) return { takeover: false, deleted: false, messages: [] }; // machine callers have no visitor thread

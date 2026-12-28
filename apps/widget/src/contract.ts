@@ -20,7 +20,6 @@ export const embedConfigSchema = z.object({
   /** False when the owner has turned requests off: no form is offered, online or offline. */
   requests: z.boolean().optional(),
   /** Present only when the owner has the bot check switched on. */
-  turnstileSiteKey: z.string().optional(),
 });
 export type EmbedConfig = z.infer<typeof embedConfigSchema>;
 
@@ -148,7 +147,7 @@ export const exportSchema = z.object({
   messages: z.array(z.object({ id: z.string(), role: z.string(), text: z.string(), at: z.string().optional() })),
 }).passthrough();
 
-/** Recover a thread by message id after a dropped stream (V09). */
+/** Recover a thread by message id after a dropped stream. */
 export const messagesResponseSchema = z.object({
   messages: z.array(z.object({
     id: z.string(),

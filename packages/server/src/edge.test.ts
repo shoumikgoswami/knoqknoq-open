@@ -412,12 +412,3 @@ describe("prompt injection corpus: no tool call outside the contract", () => {
     expect(await w.owner.listRequests()).toHaveLength(0);
   });
 });
-
-describe("bot check advertising", () => {
-  it("embed-config carries the Turnstile site key only when configured", async () => {
-    const w = makeWorld(); await seed(w);
-    expect(await (await w.call("/api/embed-config")).json()).not.toHaveProperty("turnstileSiteKey");
-    w.ports.turnstileSiteKey = "0xSITEKEY";
-    expect(await (await w.call("/api/embed-config")).json()).toMatchObject({ turnstileSiteKey: "0xSITEKEY" });
-  });
-});

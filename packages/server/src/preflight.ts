@@ -1,7 +1,6 @@
 /**
- * Owner review required before first publish (spec 18.1, preflight): K01 facts checked, M01
- * permissions published, T01 to T03 tried. Each is bound to what was reviewed, so a later change
- * means doing it again.
+ * Owner review required before first publish: facts checked, permissions published and sample
+ * questions tried. Each is bound to what was reviewed, so a later change means doing it again.
  */
 import { publishedFacts, sharableFacts, sharablePages, type ProfileFact, type ProfilePage } from "@knoqknoq/core";
 import { currentPolicy, storedPages, type PolicyDoc } from "./policy";

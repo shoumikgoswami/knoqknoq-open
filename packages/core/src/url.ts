@@ -1,4 +1,4 @@
-/** Normalise an owner-supplied site URL to a public HTTPS origin, or explain why not (spec O01). */
+/** Normalise an owner-supplied site URL to a public HTTPS origin, or explain why not. */
 export type UrlResult = { ok: true; origin: string; hostname: string } | { ok: false; reason: string };
 
 const PRIVATE_V4 = [/^10\./, /^127\./, /^169\.254\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./];
