@@ -48,4 +48,4 @@ ${modelLines}
 // Readable by the container's user, and holds nothing secret.
 create("deploy/site.json", JSON.stringify({ ownerName, role: "", timezone: "UTC", allowedOrigins: [], facts: [], rules: [] }, null, 2) + "\n", 0o644);
 create("hermes/knoqknoq.json", JSON.stringify({ url: "http://127.0.0.1:8081", token: delivery }) + "\n", 0o600);
-console.log(`\nNext: ${hermes ? "your Hermes is set as the model. Put" : "put your model key in deploy/.env and"} your facts and rules in deploy/site.json. See docs/SETUP.md.`);
+console.log(`\nNext: ${hermes ? "your Hermes is set as the model. Put" : "put your model key in deploy/.env and"} your facts and rules in deploy/site.json. See README.md.`);

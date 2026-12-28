@@ -10,7 +10,7 @@ const MAX = 256 * 1024;
 // Visitors talk to this profile, so it must have no tools and no memory.
 const profile = readFileSync("/hermes/config.yaml", "utf8").replace(/\r/g, "");
 if (!/^platform_toolsets:\n(?:[ \t]+.*\n)*?[ \t]+api_server: \[\]$/m.test(profile) || !/^[ \t]+memory_enabled: false$/m.test(profile)) {
-  console.error("Refusing to start: the Hermes website profile must have no api_server tools and memory off. See docs/SETUP.md.");
+  console.error("Refusing to start: the Hermes website profile must have no api_server tools and memory off. See README.md.");
   process.exit(1);
 }
 const key = () => /^API_SERVER_KEY=["']?([^"'\r\n]+)/m.exec(readFileSync("/hermes/env", "utf8"))?.[1];
