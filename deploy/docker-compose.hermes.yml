@@ -1,0 +1,21 @@
+# Uses your own Hermes as the model. Switched on by COMPOSE_FILE in .env (setup does this).
+services:
+  knoqknoq:
+    volumes:
+      - hermes-sock:/run/hermes
+    depends_on:
+      - hermes-bridge
+
+  hermes-bridge:
+    image: node:24-alpine
+    restart: unless-stopped
+    network_mode: host # Hermes listens on the host's loopback only
+    command: node /bridge.mjs
+    volumes:
+      - ./hermes-bridge.mjs:/bridge.mjs:ro
+      - ${KNOQ_HERMES_PROFILE:?set this to your Hermes website profile folder}/config.yaml:/hermes/config.yaml:ro
+      - ${KNOQ_HERMES_PROFILE}/.env:/hermes/env:ro
+      - hermes-sock:/run/hermes
+
+volumes:
+  hermes-sock:

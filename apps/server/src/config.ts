@@ -11,9 +11,11 @@ const Env = z.object({
   KNOQ_DELIVERY_TOKEN: secret,
   KNOQ_THREAD_KEY: secret,
   KNOQ_ACTION_KEY: secret,
-  KNOQ_MODEL_URL: z.string().url(),
+  /** Set to use your own Hermes through the bridge; the three model settings are then ignored. */
+  KNOQ_HERMES_SOCKET: z.string().optional(),
+  KNOQ_MODEL_URL: z.string().url().optional(),
   KNOQ_MODEL_KEY: z.string().default(""),
-  KNOQ_MODEL: z.string().min(1),
+  KNOQ_MODEL: z.string().min(1).optional(),
   KNOQ_SITE_FILE: z.string().default("site.json"),
   KNOQ_DB: z.string().default("data/knoq.db"),
   KNOQ_WIDGET_DIR: z.string().default("../widget/dist"),
@@ -46,5 +48,9 @@ function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown, w
   return r.data;
 }
 
-export const readConfig = (env: Record<string, string | undefined>) => parse<Config>(Env, env, "Configuration");
+export function readConfig(env: Record<string, string | undefined>): Config {
+  const c = parse<Config>(Env, env, "Configuration");
+  if (!c.KNOQ_HERMES_SOCKET && !(c.KNOQ_MODEL_URL && c.KNOQ_MODEL)) throw new Error("Configuration: set KNOQ_HERMES_SOCKET, or both KNOQ_MODEL_URL and KNOQ_MODEL");
+  return c;
+}
 export const readSite = (json: unknown) => parse<Site>(Site, json, "site.json");

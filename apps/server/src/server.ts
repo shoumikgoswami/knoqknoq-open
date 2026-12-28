@@ -11,6 +11,7 @@ import type { Calendar, Ports } from "@knoqknoq/server/ports";
 import type { Config, Site } from "./config";
 import { Outbox } from "./outbox";
 import { LockedOwnerData, SqliteKV } from "./sqlite";
+import { HermesProvider, socketSend } from "./hermes";
 
 const AGENT = "site";
 
@@ -34,7 +35,7 @@ export async function buildServer(config: Config, site: Site, db: DatabaseSync, 
   const publicUrl = (config.KNOQ_PUBLIC_URL ?? `https://${config.KNOQ_DOMAIN}`).replace(/\/$/, "");
   const gate: AgentGate = {
     agentId: AGENT, slug: AGENT, ownerName: site.ownerName, role: site.role, accent: site.accent,
-    status: "live", entitlementActive: true, providerKind: "hosted", providerHealthy: true, hostnameVerified: true, configRevision: 1,
+    status: "live", entitlementActive: true, providerKind: config.KNOQ_HERMES_SOCKET ? "hermes" : "hosted", providerHealthy: true, hostnameVerified: true, configRevision: 1,
     publicHost: config.KNOQ_DOMAIN, allowedOrigins: [...site.allowedOrigins, new URL(publicUrl).origin],
   };
 
@@ -45,7 +46,9 @@ export async function buildServer(config: Config, site: Site, db: DatabaseSync, 
   await owner.setSettings({ timezone: site.timezone });
 
   const outbox = new Outbox(new SqliteKV(db, "outbox"), publicUrl);
-  const provider = opts.provider ?? new OpenAICompatProvider({ kind: "hosted", baseUrl: config.KNOQ_MODEL_URL, apiKey: config.KNOQ_MODEL_KEY, model: config.KNOQ_MODEL });
+  const provider = opts.provider ?? (config.KNOQ_HERMES_SOCKET
+    ? new HermesProvider(socketSend(config.KNOQ_HERMES_SOCKET))
+    : new OpenAICompatProvider({ kind: "hosted", baseUrl: config.KNOQ_MODEL_URL!, apiKey: config.KNOQ_MODEL_KEY, model: config.KNOQ_MODEL! }));
   const limits = new Map<string, { n: number; reset: number }>();
   const now = opts.now ?? Date.now;
 

@@ -1,6 +1,6 @@
 # Setup
 
-You need a Linux server with Docker, a domain pointing at it, ports 80 and 443 open, an OpenAI-compatible model endpoint, and Hermes with a connected Telegram bot on the same machine. Node 22.13 or later runs the setup script.
+You need a Linux server with Docker, a domain pointing at it, ports 80 and 443 open, and Hermes with a connected Telegram bot on the same machine. Your Hermes can also be the model, so no other model account is needed. Node 22.13 or later runs the setup script.
 
 ## 1. Point your domain at the server
 
@@ -8,14 +8,30 @@ Add an A record (and AAAA for IPv6). Open ports 80 and 443 in the provider's fir
 
 ## 2. Configure
 
+Visitors talk to the model, so use a Hermes profile of its own, named `website`, with no tools and memory off. In `~/.hermes/profiles/website/config.yaml`:
+
+```yaml
+memory:
+  memory_enabled: false
+platform_toolsets:
+  api_server: []
+```
+
+Its `.env` needs an `API_SERVER_KEY`, and the Hermes API server must be on (port 8642 on this machine). Then:
+
+```
+node scripts/setup.mjs hello.example.com "Your Name"
+```
+
+Setup finds the profile and uses it. No key is copied: a small bridge container reads it from the profile and only forwards chat requests to that profile. It refuses to start if the profile has tools or memory.
+
+To use another model instead, give its OpenAI-compatible address and name, then put its key in `deploy/.env` (`KNOQ_MODEL_KEY`):
+
 ```
 node scripts/setup.mjs hello.example.com https://openrouter.ai/api/v1 <model-name> "Your Name"
 ```
 
-Then:
-
-- put your model key in `deploy/.env` (`KNOQ_MODEL_KEY`);
-- write your facts and rules in `deploy/site.json` (see `apps/server/site.example.json`). Visitors are told only what is there.
+Write your facts and rules in `deploy/site.json` (see `apps/server/site.example.json`). Visitors are told only what is there.
 
 Keep a private copy of `deploy/.env`. Without `KNOQ_THREAD_KEY`, stored chats cannot be read.
 

@@ -27,7 +27,7 @@ Copy `hermes/knoqknoq_deliver.py` to `~/.hermes/scripts/`, put `knoqknoq.json` b
 
 ## Works now
 
-- Chat page and embed, with any OpenAI-compatible model
+- Chat page and embed, using your own Hermes as the model, or any OpenAI-compatible one
 - Requests, rules, approval by signed link, reminders, retention, visitor delete
 - SQLite storage, one owner, no accounts
 
